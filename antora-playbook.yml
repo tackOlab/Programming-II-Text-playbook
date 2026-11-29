@@ -1,5 +1,5 @@
 site:
-  title: プログラミング基礎及び演習II
+  title: プログラミング基礎実習II
   start_page: Programming-II::index.adoc
 content:
   sources:

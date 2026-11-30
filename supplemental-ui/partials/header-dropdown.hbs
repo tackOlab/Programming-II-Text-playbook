@@ -1,10 +1,19 @@
-{{!-- 上の帯のメニューの1つ．item は目次の項目，label はメニューの名前．先頭にその項目のページ，続けて子の項目を並べる --}}
+{{!--
+  上の帯のメニューの1つ．item は目次の一番上の階層の項目，label はメニューの名前．
+  項目にページがあれば先頭にそのページを置き，続けて子の項目を並べる (「テキスト」のようにページの無い項目は子だけ)．
+--}}
 <div class="navbar-item has-dropdown is-hoverable">
-  <a class="navbar-link" href="{{{relativize item.url}}}">{{label}}</a>
+  {{#if item.url}}
+  <a class="navbar-link" href="{{{relativize item.url}}}">{{{label}}}</a>
+  {{else}}
+  <span class="navbar-link">{{{label}}}</span>
+  {{/if}}
   <div class="navbar-dropdown">
+    {{#if item.url}}
     <a class="navbar-item{{#if (eq item.url @root.page.url)}} is-current{{/if}}" href="{{{relativize item.url}}}">{{{item.content}}}</a>
+    {{/if}}
     {{#each item.items}}
-    <a class="navbar-item" href="{{#if (eq ./urlType 'internal')}}{{{relativize ./url}}}{{else}}{{{./url}}}{{/if}}">{{{./content}}}</a>
+    <a class="navbar-item{{#if (eq ./url @root.page.url)}} is-current{{/if}}" href="{{#if (eq ./urlType 'internal')}}{{{relativize ./url}}}{{else}}{{{./url}}}{{/if}}">{{{./content}}}</a>
     {{/each}}
   </div>
 </div>

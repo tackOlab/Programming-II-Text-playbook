@@ -85,3 +85,26 @@ jobs:
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v4
+  # EXERCISES_TOKEN の期限を調べる．公開 (build，deploy) とは別の仕事なので，ここが失敗しても公開は止まらない．
+  # 30日以内に切れるなら失敗にして，GitHub からメールで知らせる (切れると公開日に課題が載らなくなる)．
+  token:
+    runs-on: ubuntu-latest
+    steps:
+    - name: EXERCISES_TOKEN が使えるか，期限が近くないかを調べる
+      env:
+        TOKEN: ${{ secrets.EXERCISES_TOKEN }}
+      run: |
+        set -euo pipefail
+        [ -n "$TOKEN" ] || { echo "::warning::secret の EXERCISES_TOKEN が無い"; exit 0; }
+        curl -sS -D headers.txt -o /dev/null -H "Authorization: token ${TOKEN}" \
+          "https://api.github.com/repos/tackOlab/Programming-II-Exercises"
+        status=$(head -1 headers.txt | awk '{print $2}')
+        [ "$status" = 200 ] || { echo "::error::EXERCISES_TOKEN で演習問題を読めない (HTTP ${status})．期限切れか権限不足．作り直して secret を入れ替える"; exit 1; }
+        exp=$(grep -i '^github-authentication-token-expiration:' headers.txt | cut -d' ' -f2- | tr -d '\r' || true)
+        if [ -z "$exp" ]; then echo "EXERCISES_TOKEN の期限: なし"; exit 0; fi
+        expd=$(date -u -d "$exp" +%F)
+        echo "EXERCISES_TOKEN の期限: $expd"
+        if [[ "$expd" < "$(date -u -d '+30 days' +%F)" ]]; then
+          echo "::error::EXERCISES_TOKEN が ${expd} に切れる．切れると公開サイトに演習問題から作るもの (スライド，課題) が載らない．作り直して secret を入れ替える"
+          exit 1
+        fi

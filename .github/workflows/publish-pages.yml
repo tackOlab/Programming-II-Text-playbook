@@ -1,13 +1,22 @@
+# 公開サイト (GitHub Pages) を作って公開する．
+#
+# 動くとき: テキスト (Programming-II-Text) か演習問題 (Programming-II-Exercises，非公開) が push されたとき
+#           (どちらも repository_dispatch を送ってくる)，この playbook が push されたとき，Actions の画面から手で．
+# 作り方:   演習問題の tools/build_site.sh (手元の tools/preview_text.sh と同じ)．
+#           テキストの最新に，演習問題の最新から作ったもの (講義スライドの HTML と PDF，課題文の PDF，骨格) を
+#           書き込んでから Antora でサイトを作る．作れなければ公開しない (前の公開のまま)．
+# 要る secret: EXERCISES_TOKEN (非公開の演習問題を読めるトークン)．
+#           無いときは，前と同じくテキストのリポジトリにあるものだけでサイトを作る．
 name: Publish to GitHub Pages
 on:
   repository_dispatch:
     types: [on-demand-test]
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+  push:
+    branches: [main]
 concurrency:
   group: github-pages
   cancel-in-progress: false
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
@@ -15,28 +24,59 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # TeX Live の全部 (uplatex，dvipdfmx，Roboto，原ノ味，Fira Math) が入ったコンテナ
+    container: texlive/texlive:latest
+    env:
+      HAS_EXERCISES: ${{ secrets.EXERCISES_TOKEN != '' }}
+    steps:
+    - name: Install tools (node, Python fontTools, Chromium)
+      run: |
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends git ca-certificates nodejs npm python3 python3-fonttools python3-brotli chromium > /dev/null
+        node --version
+    - name: Checkout playbook
+      uses: actions/checkout@v4
+      with:
+        path: playbook
+    - name: Checkout text
+      uses: actions/checkout@v4
+      with:
+        repository: tackOlab/Programming-II-Text
+        path: text
+    - name: Checkout exercises (private)
+      if: env.HAS_EXERCISES == 'true'
+      uses: actions/checkout@v4
+      with:
+        repository: tackOlab/Programming-II-Exercises
+        path: exercises
+        token: ${{ secrets.EXERCISES_TOKEN }}
+    - name: Install Antora
+      working-directory: playbook
+      run: npm ci --no-audit --no-fund
+    - name: Generate Site
+      run: |
+        if [ "$HAS_EXERCISES" = true ]; then
+          bash exercises/tools/build_site.sh text playbook site
+        else
+          echo "::warning::secret の EXERCISES_TOKEN が無いので，演習問題から作るもの (講義スライド，課題文の PDF，骨格) を作り直さず，テキストのリポジトリにあるものだけで公開する"
+          cd playbook
+          npx antora generate --fetch antora-playbook.yml --attribute experimental --to-dir ../site
+          cp -f build/site/_/css/'site copy.css' ../site/_/css/site.css
+        fi
+    - name: Configure Pages
+      uses: actions/configure-pages@v5
+    - name: Upload Artifacts
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-    - name: Configure Pages
-      uses: actions/configure-pages@v5
-    - name: Install Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-    - name: Install Antora
-      run: npm ci
-    - name: Generate Site
-      run: |
-        npx antora generate --fetch antora-playbook.yml --attribute experimental
-        cp -f build/site/_/css/'site copy.css' build/site/_/css/site.css
-    - name: Upload Artifacts
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: build/site
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v4

@@ -72,8 +72,8 @@ jobs:
       uses: actions/upload-pages-artifact@v3
       with:
         path: site
-        # このリポジトリは公開なので，Actions の画面から誰でも成果物を落とせる．公開済みのものだけなので漏れはしないが，
-        # 古い版 (後で直した課題など) を残さないよう1日で消す
+        # ここで消えるのは，Actions の画面に残る「公開に使ったサイト一式の zip」だけで，公開サイトは消えない．
+        # (公開日の来た課題は，その後もずっと公開サイトに載る．) 1日は upload-pages-artifact の既定と同じ
         retention-days: 1
   deploy:
     needs: build

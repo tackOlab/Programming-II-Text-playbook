@@ -5,6 +5,8 @@
 # 作り方:   演習問題の tools/build_site.sh (手元の tools/preview_text.sh と同じ)．
 #           テキストの最新に，演習問題の最新から作ったもの (講義スライドの HTML と PDF，課題文の PDF，骨格) を
 #           書き込んでから Antora でサイトを作る．作れなければ公開しない (前の公開のまま)．
+#           課題の雛形と課題文の PDF は，作った日 (日本時間) に公開日の来ているものだけを載せる．
+#           公開日の朝には，演習問題の .github/workflows/release.yml がこれを動かす．
 # 要る secret: EXERCISES_TOKEN (非公開の演習問題を読めるトークン)．
 #           無いときは，前と同じくテキストのリポジトリにあるものだけでサイトを作る．
 name: Publish to GitHub Pages
@@ -70,6 +72,9 @@ jobs:
       uses: actions/upload-pages-artifact@v3
       with:
         path: site
+        # このリポジトリは公開なので，Actions の画面から誰でも成果物を落とせる．公開済みのものだけなので漏れはしないが，
+        # 古い版 (後で直した課題など) を残さないよう1日で消す
+        retention-days: 1
   deploy:
     needs: build
     runs-on: ubuntu-latest

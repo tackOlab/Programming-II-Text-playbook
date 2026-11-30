@@ -1,0 +1,7 @@
+/* 上の帯のメニュー (partials/header-content.hbs) の見た目．Antora の既定の UI の site.css の後に読む */
+@media screen and (min-width: 1024px) {
+  /* 右端のメニューの項目が画面の外に出ないよう，開いた一覧を右に揃える．長いときは縦に送る */
+  .navbar-end > .has-dropdown .navbar-dropdown { left: auto; right: 0; max-height: calc(100vh - 4rem); overflow-y: auto; }
+  .navbar-dropdown .navbar-item { white-space: nowrap; }
+}
+.navbar-dropdown .navbar-item.is-current { font-weight: 600; }

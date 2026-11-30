@@ -1,0 +1,37 @@
+{{!--
+  上の帯のメニュー．左の目次 (テキストの nav.adoc) から作るので，目次を直せばメニューも変わる．
+  「講義の内容」「講義スライド」「レポート課題の雛形」はそれぞれのメニューにし，ほかの項目 (各章) は「テキスト」にまとめる．
+  「講義スライド」の下の各回は，公開のたびに演習問題の tools/build_site_content.sh が nav.adoc に足す．
+  Antora の既定の UI の header-content.hbs (Home，Products，Services，Download の見本) を置き換える．
+--}}
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="{{{or site.url siteRootPath}}}">{{site.title}}</a>
+      <button class="navbar-burger" aria-controls="topbar-nav" aria-expanded="false" aria-label="メニューを開く">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+        {{#each page.navigation}}
+        {{#each ./items}}{{#if (eq ./content '講義の内容')}}{{> header-dropdown item=this label='講義の内容'}}{{/if}}{{/each}}
+        <div class="navbar-item has-dropdown is-hoverable">
+          <span class="navbar-link">テキスト</span>
+          <div class="navbar-dropdown">
+            {{#each ./items}}
+            {{#unless (or (eq ./content '講義の内容') (eq ./content '講義スライド') (eq ./content 'レポート課題の雛形'))}}
+            <a class="navbar-item{{#if (eq ./url @root.page.url)}} is-current{{/if}}" href="{{{relativize ./url}}}">{{{./content}}}</a>
+            {{/unless}}
+            {{/each}}
+          </div>
+        </div>
+        {{#each ./items}}{{#if (eq ./content '講義スライド')}}{{> header-dropdown item=this label='講義スライド'}}{{/if}}{{/each}}
+        {{#each ./items}}{{#if (eq ./content 'レポート課題の雛形')}}{{> header-dropdown item=this label='課題'}}{{/if}}{{/each}}
+        {{/each}}
+      </div>
+    </div>
+  </nav>
+</header>
